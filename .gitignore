@@ -1,0 +1,34 @@
+# data and experiment outputs (never commit)
+data/*
+!data/.gitkeep
+mlruns/
+mlartifacts/
+artifacts/
+*.onnx
+*.safetensors
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.ruff_cache/
+
+# secrets and OS files
+.env
+.DS_Store
+Thumbs.db
+venv/
+
+# MLflow tracking database
+mlflow.db
+
+# large model files
+results/xgb_model.json
+
+# Evidently HTML reports are large and regenerable
+results/drift/*.html
+
+# deployment bundle (rebuilt by deploy/build_space.py)
+build/

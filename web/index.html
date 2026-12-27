@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TriageOps</title>
+<meta name="description" content="An end-to-end ML system that triages consumer financial complaints and knows when not to trust its own model.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a78d6'/%3E%3Cpath d='M9 17l5 5 9-12' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the demo</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✓</span>TriageOps</a>
+    <nav aria-label="Sections">
+      <a href="#demo">Live demo</a>
+      <a href="#how">How it works</a>
+      <a href="#results">Results</a>
+      <a href="#safety">Safety checks</a>
+      <a href="#agent">The agent</a>
+      <a href="#search">Vector search</a>
+      <a href="#llm">The LLM</a>
+      <a href="#speed">Speed</a>
+      <a href="#lessons">Lessons</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="Switch between light and dark theme">◐</button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero wrap">
+    <p class="eyebrow">Reliability-first machine learning</p>
+    <h1>Classify consumer complaints, and recognise when the model should <em>defer</em>.</h1>
+    <p class="lede">A fine-tuned DistilBERT sorts 335,000 real CFPB complaints into 24 product and issue classes. On the ones it is not sure about, an agent pulls the closest matches from a 50,000-complaint vector store, asks an LLM to write a short note, and passes the case to a human reviewer with the likely labels. No model ships until it clears an automated evaluation gate.</p>
+    <div class="cta">
+      <a class="btn primary" href="#demo">Try the demo</a>
+      <a class="btn" href="#results">See the results</a>
+    </div>
+    <div class="kpis" id="kpis" aria-label="Headline numbers"></div>
+  </section>
+
+  <!-- DEMO -->
+  <section id="demo" class="wrap section">
+    <div class="sec-head">
+      <h2>Try it on a real complaint</h2>
+      <p>Paste a complaint and watch the agent decide. When the classifier is confident it goes with the label; when it is not, it finds similar cases, has an LLM write a note, and queues the case for a human.</p>
+      <p class="static-note" id="static-note" hidden>This public copy has no live backend. The examples replay real runs of the agent that I recorded; to try your own complaint, run the project locally (see the README).</p>
+    </div>
+    <div class="card demo">
+      <form id="demo-form" autocomplete="off">
+        <label for="complaint" class="field-label">Complaint text</label>
+        <textarea id="complaint" rows="4" maxlength="2000" placeholder="Describe a problem with a bank account, credit card, mortgage, loan, credit report or debt collector…"></textarea>
+        <div class="form-row">
+          <div class="examples" id="examples" role="group" aria-label="Example complaints"></div>
+          <span class="count" id="count" aria-live="polite">0 / 2000</span>
+        </div>
+        <div class="form-row">
+          <button class="btn primary" id="go" type="submit">Triage complaint</button>
+          <label class="check" id="trace-opt" hidden><input type="checkbox" id="no-trace"> This server records runs in Langfuse, including the complaint text. Tick to keep this run out.</label>
+          <p class="fine">Public demo on a free host: please do not enter personal information. When the classifier is unsure, the text is sent to an LLM provider. Requests are rate-limited.</p>
+        </div>
+      </form>
+      <div id="demo-status" class="status" role="status" aria-live="polite"></div>
+      <div id="result" class="result" hidden></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="wrap section">
+    <div class="sec-head">
+      <h2>The pipeline, stage by stage</h2>
+      <p>Six stages, each with a check you can measure. It was built to be re-run, not just shown once.</p>
+    </div>
+    <ol class="pipeline" id="pipeline"></ol>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="wrap section">
+    <div class="sec-head">
+      <h2>The numbers, reported straight</h2>
+      <p>Complaints are split by <strong>date</strong>: train on the past, tune on a later period, and score the finalists on the newest complaints. Weighted F1 is the headline metric (each class counts in proportion to its size); macro-F1 sits next to it in the table views. Every score on this page is for the 24 served classes.</p>
+    </div>
+    <div class="grid two" id="results-grid"></div>
+  </section>
+
+  <!-- SAFETY -->
+  <section id="safety" class="wrap section feature">
+    <div class="sec-head">
+      <h2>The gate every model has to clear</h2>
+      <p>A new model replaces the champion only if it passes three automated checks on the held-out test set. It runs on the 24 served classes. To prove the gate works, a deliberately weaker model was blocked; the other two comparisons show what it does with real candidates.</p>
+    </div>
+    <div class="grid three" id="gates"></div>
+  </section>
+
+  <!-- AGENT -->
+  <section id="agent" class="wrap section">
+    <div class="sec-head">
+      <h2>When does the agent trust the classifier?</h2>
+      <p>A classifier's confidence is only useful if it means something. This checks it on validation complaints, which the model never trained on, and sets the agent's threshold from the data.</p>
+    </div>
+    <div class="grid two" id="agent-grid"></div>
+  </section>
+
+  <!-- VECTOR SEARCH -->
+  <section id="search" class="wrap section">
+    <div class="sec-head">
+      <h2>Matching against past complaints</h2>
+      <p>The agent's second step is a search over a vector database. Each stored complaint is turned into a list of numbers that captures its meaning, so a new complaint can be matched to the ones that say about the same thing, even in different words.</p>
+    </div>
+    <div class="grid two" id="search-grid"></div>
+  </section>
+
+  <!-- LLM -->
+  <section id="llm" class="wrap section">
+    <div class="sec-head">
+      <h2>What the LLM does, and what it does not</h2>
+      <p>The LLM is a writer, not a judge. I tested it as the judge first; the measurement is in the agent section above, and it is why the job changed.</p>
+    </div>
+    <div class="grid two" id="llm-grid"></div>
+  </section>
+
+  <!-- DRIFT -->
+  <section id="drift" class="wrap section">
+    <div class="sec-head">
+      <h2>Watching for drift</h2>
+      <p>In production the true label arrives late or never, so the monitor watches proxies: how different the text looks, how the predicted classes shift, and how sure the model is.</p>
+    </div>
+    <div class="grid two" id="drift-grid"></div>
+  </section>
+
+  <!-- SPEED -->
+  <section id="speed" class="wrap section">
+    <div class="sec-head">
+      <h2>Light enough for a free server</h2>
+      <p>The LoRA adapter was merged into DistilBERT, exported to ONNX and quantized to 8-bit integers, then benchmarked on 500 complaints using 2 CPU threads, about what a small free host provides.</p>
+    </div>
+    <div class="grid two" id="speed-grid"></div>
+  </section>
+
+  <!-- WHAT DID NOT WORK -->
+  <section id="lessons" class="wrap section">
+    <div class="sec-head">
+      <h2>Things I tried that did not pan out</h2>
+      <p>Each of these was tested, measured and written up, and each changed what I built next.</p>
+    </div>
+    <div class="grid two" id="lessons-grid"></div>
+  </section>
+
+  <!-- STACK + LIMITS -->
+  <section id="build" class="wrap section">
+    <div class="sec-head">
+      <h2>What's inside</h2>
+    </div>
+    <div class="grid two">
+      <div class="card"><h3>Engineering</h3><ul class="chips" id="stack"></ul><p class="fine" id="facts-line"></p></div>
+      <div class="card"><h3>Known limits</h3><ul class="limits" id="limits"></ul></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <span>Built by Shivi Mehrotra · data: public CFPB Consumer Complaint Database (third-party Hugging Face copy)</span>
+    <span id="generated"></span>
+  </div>
+</footer>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
