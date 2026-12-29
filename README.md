@@ -75,7 +75,7 @@ uv run uvicorn triageops.api:app --port 8000       # open http://127.0.0.1:8000
 - `python -m triageops.make_showcase` regenerates `web/showcase.json` from the result files (`--record` re-records the example runs).
 
 ## Known limits
-- Held-out weighted F1 sits at 0.817, and the small classes are the weak spot (macro-F1 0.533).
+- The held-out weighted F1 sits at 0.817, and the small classes are the weak spot (macro-F1 0.533).
 - The three merged credit-reporting issues cannot be separated.
 - Confidence in the 0.8 to 0.9 band is shaky, with those complaints right 85% of the time.
 - Around 26% of complaints go to a person, and the pipeline does not resolve them.
